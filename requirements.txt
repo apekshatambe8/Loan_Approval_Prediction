@@ -1,9 +1,9 @@
-# scikit-learn MUST match the version that saved model.pickle (1.6.1).
-# Do not upgrade it unless you re-export the model (see README notes).
+# scikit-learn MUST stay at 1.6.1: model.pickle was saved with that exact version.
+# Newer releases (e.g. 1.10.0) cannot unpickle it (TypeError in sklearn.tree._tree.Tree).
 Flask
 Werkzeug
 gunicorn
-numpy
+nump
 pandas
 scipy
 scikit-learn
