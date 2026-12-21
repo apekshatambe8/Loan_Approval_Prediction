@@ -187,6 +187,7 @@ def load_model():
         DIAG["loaded"] = True
         if DIAG["pickle_sklearn_version"] != DIAG["runtime_sklearn_version"]:
             DIAG["hint"] = build_hint(None)
+            print("[LOANWISE] WARNING: " + DIAG["hint"], file=sys.stderr, flush=True)
     except Exception as exc:
         MODEL = None
         DIAG["loaded"] = False
@@ -444,8 +445,7 @@ def predict_page():
 @app.route("/api/predict", methods=["POST"])
 def api_predict():
     if MODEL is None:
-        return jsonify(error="The model could not be loaded on the server.", diagnostics=DIAG["error"],
-                       hint=DIAG["hint"]), 503
+        return jsonify(error="The prediction service is temporarily unavailable. Please try again later."), 503
     payload = request.get_json(silent=True) or request.form.to_dict()
     ui, clean, errors = parse_inputs(payload)
     if errors:
@@ -1144,9 +1144,9 @@ T["predict.html"] = r"""{% extends "base.html" %}
     <section class="glass result" aria-live="polite">
       <h2>{{ ic('trend') }} Prediction Result</h2>
       {% if not diag.loaded %}
-      <div class="alert"><b>The model could not be loaded.</b><br>{{ diag.error }}
-        {% if diag.hint %}<br><br><b>How to fix:</b> {{ diag.hint }}{% endif %}
-        <br><br>Full details: <a href="{{ url_for('health') }}"><code>/health</code></a> and the server logs.</div>
+      <div class="alert"><b>Prediction service temporarily unavailable</b><br>
+        We couldn't start the prediction model right now, so no result can be shown. Your entries have not been saved.
+        Please try again in a few minutes, or contact the site administrator if the problem continues.</div>
       {% else %}
       <div id="resultBody">
         <div class="verdict idle">
@@ -1280,7 +1280,7 @@ T["predict.html"] = r"""{% extends "base.html" %}
             Object.keys(res.j.errors).forEach(function(k){setErr(k,res.j.errors[k])});
             formErr.textContent=res.j.error;
           } else {
-            formErr.textContent=(res.j.error||'Something went wrong.')+(res.j.diagnostics?' ('+res.j.diagnostics+')':'');
+            formErr.textContent=res.j.error||'Something went wrong. Please try again.';
           }
           formErr.classList.add('show');
         }
@@ -1416,20 +1416,17 @@ T["about.html"] = r"""{% extends "base.html" %}
 </section>
 {% else %}
 <section class="glass panel"><h2>{{ ic('info') }} Model not loaded</h2>
-  <div class="alert">{{ diag.error }}{% if diag.hint %}<br><br><b>How to fix:</b> {{ diag.hint }}{% endif %}</div></section>
+  <div class="alert">Model details are unavailable because the prediction model is temporarily offline. Please try again later.</div></section>
 {% endif %}
 
-<section class="glass panel"><h2>{{ ic('shield') }} Model loading diagnostics</h2>
+<section class="glass panel"><h2>{{ ic('shield') }} Model status</h2>
   <div class="tw"><table class="kv"><tbody>
-    <tr><td>Status</td><td>{{ 'Loaded successfully' if diag.loaded else 'FAILED' }}</td></tr>
+    <tr><td>Status</td><td>{{ 'Model loaded and ready' if diag.loaded else 'Model temporarily unavailable' }}</td></tr>
     <tr><td>Model file</td><td><code>{{ diag.model_file }}</code></td></tr>
     <tr><td>scikit-learn (inside pickle)</td><td>{{ diag.pickle_sklearn_version or 'unknown' }}</td></tr>
     <tr><td>scikit-learn (this server)</td><td>{{ diag.runtime_sklearn_version or 'not importable' }}</td></tr>
     <tr><td>NumPy / pandas / Python</td><td>{{ diag.numpy_version }} / {{ diag.pandas_version }} / {{ diag.python_version }}</td></tr>
-    {% if diag.hint and diag.loaded %}<tr><td>Version note</td><td>{{ diag.hint }}</td></tr>{% endif %}
-    {% for w in diag.warnings %}<tr><td>Warning</td><td>{{ w }}</td></tr>{% endfor %}
   </tbody></table></div>
-  {% if diag.traceback %}<pre class="tb">{{ diag.traceback }}</pre>{% endif %}
 </section>
 
 <section class="glass panel"><h2>{{ ic('info') }} Limitations</h2>
