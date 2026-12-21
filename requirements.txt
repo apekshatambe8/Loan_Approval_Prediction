@@ -1,5 +1,11 @@
+# scikit-learn MUST match the version that saved model.pickle (1.6.1).
+# Do not upgrade it unless you re-export the model (see README notes).
 Flask
+Werkzeug
 gunicorn
 numpy
 pandas
+scipy
 scikit-learn
+joblib
+threadpoolctl
